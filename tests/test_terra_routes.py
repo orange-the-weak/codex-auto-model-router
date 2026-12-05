@@ -30,7 +30,7 @@ class TerraRouteTests(unittest.TestCase):
                     self.assertEqual(result["recommended_route"], {k: strict["recommended"][k] for k in ("model", "effort")})
 
     def test_sol_first_and_risk_boundaries(self):
-        self.assertEqual(self.route()["recommended_route"]["model"], "gpt-6.1-sol")
+        self.assertEqual(self.route()["recommended_route"]["model"], "gpt-6.2-sol")
         for signals in ({"task_kind": "complex"}, {"risk": "high"},
                         {"ambiguity": "high"}, {"coupling": "high"},
                         {"consequence": "high"}, {"prior_failure": True}):
@@ -45,9 +45,9 @@ class TerraRouteTests(unittest.TestCase):
             self.assertEqual(result["execution_route"], {"model": "gpt-6.1-terra", "effort": effort})
         missing_pin = self.route(model="gpt-6.1-terra", available_model=["gpt-6.1-sol"])
         self.assertEqual(missing_pin["reason"], "explicit-model-unavailable")
-        fallback = self.route("visual", available_model=["gpt-6.1-sol"])
-        self.assertEqual(fallback["execution_route"], {"model": "gpt-6.1-sol", "effort": "medium"})
-        self.assertEqual(fallback["agent_type"], "codex_auto_model_executor_gpt61_sol_medium")
+        fallback = self.route("visual", available_model=["gpt-6.2-sol", "gpt-6.1-sol"])
+        self.assertEqual(fallback["execution_route"], {"model": "gpt-6.2-sol", "effort": "medium"})
+        self.assertEqual(fallback["agent_type"], "codex_auto_model_executor_gpt62_sol_medium")
         self.assertEqual(self.route("visual", available_model=[])["action"], "local")
 
     def test_legacy_policy_is_not_changed_by_focus(self):

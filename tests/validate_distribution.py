@@ -149,23 +149,14 @@ for lifecycle_contract in (
 ):
     if lifecycle_contract not in readme_zh_text:
         fail(f"Chinese executor lifecycle contract is missing: {lifecycle_contract}")
-for phrase in (
-    "Automatic model routing", "Recommendation differs and route benefit clears overhead",
-    "Low-overhead concurrency", "run concurrently in the coordinator",
-    "What changed in v0.2",
-):
-    if phrase not in readme_text:
-        fail(f"English routing overview or release note is missing: {phrase}")
-for phrase in (
-    "自动选择模型", "建议不同且路由收益超过开销",
-    "低开销并发", "在主线程中并发",
-    "v0.2 更新重点",
-):
-    if phrase not in readme_zh_text:
-        fail(f"Chinese routing overview or release note is missing: {phrase}")
+for readme, label in ((readme_text, "English"), (readme_zh_text, "Chinese")):
+    for phrase in ('model = "gpt-6.2-sol"', 'model_reasoning_effort = "medium"',
+                   "$codex-auto-model-router", "GPT-6 Astra / Medium"):
+        if phrase not in readme:
+            fail(f"{label} README setup or model ladder is missing: {phrase}")
 for model_contract in (
-    "Luna/medium", "Luna/high", "Luna/xhigh", "Luna/max",
-    "Terra/high", "Sol/low", "Sol/medium", "Astra/low", "Astra/medium",
+    "Luna/high",
+    "Terra/medium", "Sol/low", "Sol/medium", "Astra/low", "Astra/medium",
     "Never select Ultra automatically",
     "Automatic Astra fallback must disclose capability degradation",
 ):

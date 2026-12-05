@@ -2,43 +2,42 @@
 
 [![Validate](https://github.com/orange-the-weak/codex-auto-model-router/actions/workflows/validate.yml/badge.svg)](https://github.com/orange-the-weak/codex-auto-model-router/actions/workflows/validate.yml)
 
-**面向 OpenAI Codex、优先使用 GPT-6.1 Sol 的模型与推理强度路由器。** Sol 承担主要项目工作，GPT-6.1 Terra 处理有界专项任务，GPT-6 Luna 处理轻量和低预算任务，Astra 提供有预算上限的升级；优先工具并发，只在收益明确超过开销时使用对应模型的叶子智能体。
-
 [English](README.md) · [路由反馈](https://github.com/orange-the-weak/codex-auto-model-router/issues/new?template=routing-feedback.yml) · [问题反馈](https://github.com/orange-the-weak/codex-auto-model-router/issues/new?template=bug-report.yml)
 
-GPT-5.6 给 Codex 带来了很多有用的模型和推理组合，但每次都判断一遍，很快也成了一件麻烦事。我最初只是想让选择自动化，后来又发现：如果 Router 自己挡住了真正的工作，那还不如不用。
+## 为什么停止更新
 
-所以 v2 默认采用 fail-open 收益门槛路径：快速给出建议，台账不进入关键路径，并在模型切换收益超过启动与汇总成本时自动创建有界子智能体。这也是我的第一个开源项目，欢迎把真实使用中的好坏都告诉我。
+这是最后一次计划内更新。仓库会继续保留，已有的 Router 仍可按需使用。
 
-**自动选择模型**
+最初做这个 Router，是为了通过逐任务选型节省时间和用量，并在适合时委派并行工作。现在 GPT-6.2 Sol 的轻度和中度已经能覆盖我大部分日常任务，质量、速度和用量都很合适。我的 Pro 额度增加后，日常基本可以一直开着 Fast，切换到更轻量模型能省下的用量对我也没那么重要了。需要并发时，直接在对话里让 Codex 使用原生子智能体即可。这些变化让自动路由给我带来的收益不足以支撑继续维护。[Fast 模式](https://learn.chatgpt.com/docs/agent-configuration/speed) · [子智能体](https://learn.chatgpt.com/docs/agent-configuration/subagents)
 
-```text
-当前请求
-└─ 只根据这次任务重新评估
-   ├─ 机械任务 → Luna；economy 的普通任务和扫描也使用 Luna
-   ├─ 普通、复杂或高后果项目任务 → GPT-6.1 Sol
-   └─ 已分类的复杂推理／验证失败 → Astra，自动最高 medium
-      ↓
-   建议一致或切换不划算 → 主线程直接完成
-   建议不同且路由收益超过开销 → 使用对应模型的叶子智能体
+## 推荐用法：直接使用 GPT-6.2 Sol
+
+边界清楚的小任务用轻度，需要规划、实现和验证的任务用中度。Fast 会更快消耗额度。需要并发时，可以直接说「让子智能体并行检查这两个独立模块，汇总发现」。
+
+在 Codex 的 `config.toml` 顶层设置：
+
+```toml
+model = "gpt-6.2-sol"
+model_reasoning_effort = "medium"
 ```
 
-**低开销并发**
+## 按需选型梯度
 
-```text
-任务
-├─ 独立、安全的工具或进程调用 → 在主线程中并发
-├─ 依赖推理或存在资源冲突 → 串行执行
-└─ 独立推理且路由净收益明确 → 自动进入代理模式
-```
+以下是这个项目参考官方模型用途和起始强度后采用的五档策略。[Codex 模型指南](https://learn.chatgpt.com/docs/models)
 
-## 快速安装
+| 档位 | 适用任务 |
+|---|---|
+| GPT-6 Luna / High | 重复、可预测、易验收的工作 |
+| GPT-6.2 Sol / Light | 常规小改动、快速检查 |
+| GPT-6.2 Sol / Medium | 多步骤实现、较大范围的扫描和验证 |
+| GPT-6 Astra / Light | 高歧义、高耦合或高后果任务 |
+| GPT-6 Astra / Medium | 复杂任务发生已分类的推理或验证失败后升级 |
 
-直接告诉 Codex：
+Light 在配置中写作 `low`。Astra 自动最高 medium。GPT-6.1 Terra 仍可用于明确的视觉、电脑操作、写作或限定修复专项。完整矩阵见[路由配置](references/routing-profiles.md)。
 
-> 从 `https://github.com/orange-the-weak/codex-auto-model-router` 安装 `codex-auto-model-router` Skill。
+## 可选：安装 Router
 
-或手动安装：
+Router 供显式调用。安装并重启 Codex 后，可以发「$codex-auto-model-router 请为这项任务选型」。仅使用上面的固定模型配置时，可跳过本节。
 
 ```bash
 git clone https://github.com/orange-the-weak/codex-auto-model-router.git
@@ -46,11 +45,11 @@ cd codex-auto-model-router
 ./install.sh
 ```
 
-安装后重启 Codex。若还要安装全局提示钩子，请使用 `./install.sh --install-hook`（PowerShell：`./install.ps1 -InstallHook`）。该钩子会提示 Codex 在适用时使用此 Skill，但不会更改当前对话的模型。使用 `/hooks` 审核、信任或停用钩子，然后重启 Codex。
+可选提示钩子可用 `./install.sh --install-hook` 或 `./install.ps1 -InstallHook` 启用。它提醒 Codex 遵循显式调用规则。通过 `/hooks` 查看、信任或停用。
 
 ## 路由配置档
 
-`balanced` 优先使用 GPT-6.1 Sol 完成普通和复杂项目任务；`economy` 的普通任务和扫描使用 Luna，但复杂或高后果任务仍使用 Sol；`quality` 提高部分 Sol 档位的推理强度，不直接跳到 Astra。完整矩阵及处理顺序见[路由配置说明](references/routing-profiles.md)。已有配置档选择和自定义覆盖保持不变，不引入 Plus/Pro 策略。
+`balanced` 优先使用 GPT-6.2 Sol 完成普通和复杂项目任务；`economy` 的普通任务和扫描使用 Luna，并沿用共用的升级档位；`quality` 从 Sol/medium 开始处理普通任务。完整矩阵及处理顺序见[路由配置说明](references/routing-profiles.md)。已有配置档选择和自定义覆盖保持不变，不引入 Plus/Pro 策略。
 
 ```bash
 python3 scripts/router_lite.py profile-show --repository .
@@ -81,7 +80,7 @@ python3 "${CODEX_HOME:-$HOME/.codex}/skills/codex-auto-model-router/scripts/rout
 
 ## 工作方式
 
-每个适用请求只走三条路径之一：
+显式调用 Router 后，它会从以下三种执行方式中选择。
 
 | 路径 | 行为 |
 |---|---|
@@ -105,32 +104,9 @@ Skill 加载时，本轮主对话的模型和推理强度已经确定，因此 R
 
 CLI 默认启用收益门槛委派；`--no-subagents` 是明确退出开关。旧的 `--allow-subagents` 仍为调用方兼容而接受，但不再代表授权，也不是必需参数。执行器预设只在收益门槛通过后自动选择，绝不预热或预建等待队列。
 
-## v0.2 更新重点
-
-- 默认路径会在模型切换收益明确超过有界开销时自动使用对应模型的叶子智能体。
-- 独立安全的工具和进程可以并发执行，不复制模型上下文，也不新增子智能体 UI 条目。
-- `--no-subagents` 可明确禁用委派、复用和代理并发；其他情况下无需额外询问许可。
-- 推荐路由与本轮实际使用的模型被明确分开，不再声称 Skill 已切换主对话模型。
-- 显式指定的模型不会静默替换；自动 Astra 降级必须说明。旧严格模式保留 GPT-5.6 家族回退限制。
-
-## 模型梯度
-
-| 任务 | 默认路由 |
-|---|---|
-| 确定性机械任务 | Luna / medium |
-| 普通或有界复杂任务 | GPT-6.1 Sol / medium |
-| 大型扫描、深度任务、高歧义、高耦合或高后果 | GPT-6.1 Sol / high |
-| 明确追求低延迟 | GPT-6.1 Sol / low |
-| 复杂推理或验证已有失败 | Astra / medium |
-| 明确的有界视觉、电脑操作、写作或限定代码修复 | GPT-6.1 Terra / medium |
-
-Astra 默认 low，自动升级最多 medium；high、xhigh、max 仅在用户显式指定强度时使用。其他模型回退到 Astra 时同样遵守此限制，只指定 Astra 不代表允许更高强度。
-
-上表为 balanced 配置。仅对实际有界专项工作使用 `--task-focus visual|computer_use|writing|scoped_fix`；复杂、高歧义、高耦合、高后果或已有失败的任务不会自动选择 Terra。quality 使用 Terra/high，普通 UI 工程仍优先 Sol。任务困难本身不再触发 Astra：显式只选 Astra 时默认 low，已分类的复杂推理／验证失败可升至 medium。GPT-6 Sol 和 GPT-5.6 仅作回退或显式兼容选择，GPT-5.6 Terra/high 仅保留在旧兼容模式。当前低延迟档位是策略偏好，不是实测速度保证。Ultra 与 GPT-5.5 回退仅属于旧兼容模式。可显式请求“更新模型目录”，不自动改目录、不创建后台定时任务。详见[模型更新说明](references/model-updates.md)。
-
 ## 测评与台账
 
-路由策略离线参考 OpenAI、Artificial Analysis、CursorBench、ChatBench、DeepSWE、SWE-Bench Pro 与 Terminal-Bench 的公开编码测评。任务本身的证据和用户指定始终优先；API effort 数据只作为相对能力、延迟和输出量先验，不代表 Codex 订阅成本或真实耗时。
+历史公开编码测评用于旧版 GPT-5.6 策略。当前五档选型结合项目偏好与 Codex 官方指导，任务本身的证据和用户明确指定的配置优先。
 
 完整数据见[测评证据](references/benchmark-evidence.md)和[机器可读快照](references/benchmark-evidence.json)。快照缺失、损坏或过期时，Router 直接使用确定性规则，不阻塞任务。
 

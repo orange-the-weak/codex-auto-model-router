@@ -47,17 +47,18 @@ class ProfileTests(unittest.TestCase):
 
     def test_sol_first_matrix_and_profile_boundaries(self):
         expected = {
-            "economy": (("gpt-6-luna", "high"), "medium", "high"),
-            "balanced": (("gpt-6.1-sol", "medium"), "medium", "high"),
-            "quality": (("gpt-6.1-sol", "high"), "high", "xhigh"),
+            "economy": ("gpt-6-luna", "high"),
+            "balanced": ("gpt-6.2-sol", "low"),
+            "quality": ("gpt-6.2-sol", "medium"),
         }
-        for profile, (ordinary, bounded, uncertain) in expected.items():
+        for profile, ordinary in expected.items():
             routes = self.config(profile)["routes"]
             with self.subTest(profile=profile):
+                self.assertEqual(routes["mechanical_default"], {"model": "gpt-6-luna", "effort": "high"})
                 self.assertEqual(routes["ordinary_default"], dict(zip(("model", "effort"), ordinary)))
-                self.assertEqual(routes["complex_bounded"], {"model": "gpt-6.1-sol", "effort": bounded})
+                self.assertEqual(routes["complex_bounded"], {"model": "gpt-6.2-sol", "effort": "medium"})
                 for lane in ("complex_uncertain", "high_consequence"):
-                    self.assertEqual(routes[lane], {"model": "gpt-6.1-sol", "effort": uncertain})
+                    self.assertEqual(routes[lane], {"model": "gpt-6-astra", "effort": "low"})
                 self.assertEqual(routes["complex_failed_escalation"], {"model": "gpt-6-astra", "effort": "medium"})
 
     def test_shared_policy_matches_lite_across_profiles_and_lanes(self):
@@ -77,11 +78,11 @@ class ProfileTests(unittest.TestCase):
                     if signals.get("prior_failure_kind") == "infrastructure":
                         self.assertNotEqual(lite["recommended_route"]["model"], "gpt-6-astra")
 
-    def test_configured_analysis_prefers_sol_61_without_changing_legacy(self):
+    def test_configured_analysis_prefers_sol_62_without_changing_legacy(self):
         for mode in ("assess", "retune"):
             current = POLICY.select_route(mode, routing_config=self.config())
             legacy = POLICY.select_route(mode)
-            self.assertEqual((current["recommended"]["model"], current["recommended"]["effort"]), ("gpt-6.1-sol", "high"))
+            self.assertEqual((current["recommended"]["model"], current["recommended"]["effort"]), ("gpt-6.2-sol", "medium"))
             self.assertEqual(legacy["recommended"]["model"], "gpt-5.6-sol")
 
     def test_shared_policy_preserves_explicit_efforts_and_astra_model_only_guard(self):
@@ -149,7 +150,7 @@ class ProfileTests(unittest.TestCase):
     def test_effort_only_keeps_profile_model_and_astra_model_only_stays_low(self):
         config = self.config("economy")
         result = LITE._decision(self.args(routing_config=config, task_kind="complex", effort="medium"), current={})
-        self.assertEqual(result["recommended_route"], {"model": "gpt-6.1-sol", "effort": "medium"})
+        self.assertEqual(result["recommended_route"], {"model": "gpt-6.2-sol", "effort": "medium"})
         result = LITE._decision(self.args(routing_config=config, model="astra"), current={})
         self.assertEqual(result["recommended_route"]["effort"], "low")
 
@@ -167,10 +168,10 @@ class ProfileTests(unittest.TestCase):
         config = self.config("quality")
         linear = POLICY.plan_apply_segments([segment], routing_config=config)
         parallel = POLICY.plan_parallel_segments([dict(segment, depends_on=[])], routing_config=config)
-        self.assertEqual((linear["segments"][0]["model"], linear["segments"][0]["effort"]), ("gpt-6.1-sol", "xhigh"))
-        self.assertEqual(parallel["segments"][0]["effort"], "xhigh")
+        self.assertEqual((linear["segments"][0]["model"], linear["segments"][0]["effort"]), ("gpt-6-astra", "low"))
+        self.assertEqual(parallel["segments"][0]["effort"], "low")
         self.write(self.project_file, 'schema_version=1\nprofile="economy"\n')
-        self.assertEqual(linear["segments"][0]["model"], "gpt-6.1-sol")
+        self.assertEqual(linear["segments"][0]["model"], "gpt-6-astra")
 
     def test_invalid_config_fails_open_and_disabled_skips_config(self):
         self.write(self.project_file, 'invalid = [')

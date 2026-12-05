@@ -1,9 +1,11 @@
 ---
 name: codex-auto-model-router
-description: Route Codex project work with GPT-6.1 Sol first, GPT-6.1 Terra for bounded visual/computer-use/writing work, Luna for focused low-budget tasks, and budget-capped Astra escalation. Recommend a model and effort, then execute locally or with a bounded leaf when the benefit exceeds overhead. Also handle project-level opt-out and routing configuration. Do not route simple explanations or read-only lookups; use strict auditing only when explicitly requested.
+description: Route Codex project work with GPT-6.2 Sol first, GPT-6.1 Terra for bounded visual/computer-use/writing work, Luna for focused low-budget tasks, and budget-capped Astra escalation. Recommend a model and effort, then execute locally or with a bounded leaf when the benefit exceeds overhead. Also handle project-level opt-out and routing configuration. Do not route simple explanations or read-only lookups; use strict auditing only when explicitly requested.
 ---
 
 # Codex Auto Model Router
+
+Use this Skill only when the user explicitly requests routing or Router configuration.
 
 Use the default fail-open benefit-gated path. Keep the coordinator on its current model, choose a recommended route once, and execute directly when that route is already sufficient or executor overhead would dominate. When a different model or effort provides clear route-fit benefit that outweighs bounded startup and aggregation cost, automatically create or reuse a model-specific leaf agent without asking for extra permission. A Router, ledger, model-capability, or executor-startup failure must not block ordinary project work.
 
@@ -47,16 +49,16 @@ Use the configured `balanced` (default), `economy`, or `quality` profile. Read [
 
 Use the reviewed `model-catalog.json` through `router_lite.py`; task evidence and explicit user overrides win. The current matrix and processing layers are defined in [routing-profiles.md](references/routing-profiles.md), not by remapping historical GPT-5.6 recommendations. Read [model-updates.md](references/model-updates.md) for availability checks, explicit catalog updates, and non-blocking change hints.
 
-- Luna/medium: deterministic mechanical work.
-- GPT-6.1 Sol/medium: ordinary implementation, research, and bounded complex work in balanced.
-- GPT-6.1 Sol/high: scans, deep deterministic work, uncertainty, coupling, or high consequence in balanced. Quality increases selected Sol lanes to high/xhigh, not to Astra.
-- GPT-6.1 Sol/low: explicit latency priority; a policy preference, not a measured latency guarantee.
+- Luna/high: deterministic mechanical work.
+- GPT-6.2 Sol/low: routine bounded work and explicit latency priority.
+- GPT-6.2 Sol/medium: bounded complex work and larger scans. Quality starts ordinary work here.
+- GPT-6 Astra/low: high ambiguity, coupling, or consequence.
 - GPT-6.1 Terra/medium (quality: high): an explicit `--task-focus visual|computer_use|writing|scoped_fix` for bounded, non-complex work without high ambiguity, coupling, consequence, or prior failure. Do not infer it merely from the word UI; complex UI engineering remains Sol-first. A task focus never grants tool/action permissions. Use per-task `task_focus` in plans.
-- Economy uses Luna/high for ordinary work and latency priority, Luna/xhigh for scans, and Luna/max for large deterministic work. It still uses Sol for complex or consequential work.
+- Economy uses Luna/high for ordinary and repeatable work.
 - Astra/low: explicit model-only choice or availability fallback when Sol routes are unavailable.
 - Astra/medium: classified reasoning/verification failure. Astra high, xhigh and max require an explicit user effort request, including fallback and reuse.
 
-GPT-6.1 Sol is the primary project-work model. GPT-6.1 Terra is a specialist, and GPT-6 Luna remains the efficient model. GPT-6 Sol and GPT-5.6 routes remain compatibility choices, not preferred UI/maintenance lanes; GPT-5.6 Terra/high remains legacy-only. Preserve explicit model choices; unavailable explicit models require local execution with a visible limitation, not silent substitution. Automatic Astra fallback must disclose capability degradation. Never select Ultra automatically; native Ultra and the GPT-5.5 family guard belong only to legacy compatibility mode.
+GPT-6.2 Sol is the primary project-work model. GPT-6.1 Terra handles specialist work. Preserve explicit model choices and disclose any automatic Astra degradation. Automatic Astra fallback must disclose capability degradation. Never select Ultra automatically.
 
 ## Model catalog updates
 
@@ -117,7 +119,7 @@ Strict mode may use hashes, claims, tickets, finish, and Restore. Even there, le
 
 ## Assess, Query, Record, Retune
 
-- Configured Assess and Retune use GPT-6.1 Sol/high unless the user overrides them. Unconfigured legacy APIs retain GPT-5.6 Sol/high. Save the full report to `docs/codex-model-routing-report.md`; keep chat output brief.
+- Configured Assess and Retune use GPT-6.2 Sol/medium unless overridden. Unconfigured legacy APIs retain GPT-5.6 Sol/high. Save the full report to `docs/codex-model-routing-report.md` and keep chat output brief.
 - Query and Record use local scripts and never create agents.
 - Use [routing-criteria.md](references/routing-criteria.md) when changing model assignments and [benchmark-evidence.md](references/benchmark-evidence.md) when changing evidence-derived lanes.
 - Use [usage-ledger.md](references/usage-ledger.md) for historical summaries. Recommendations are not proof of actual model use.

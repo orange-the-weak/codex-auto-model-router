@@ -37,14 +37,14 @@ def specialist_eligible(focus, task_kind, signals):
 
 ROUTING_PROFILES = {
     "balanced": {
-        "mechanical_default": {"model": "gpt-6-luna", "effort": "medium"},
-        "ordinary_default": {"model": "gpt-6.1-sol", "effort": "medium"},
-        "bounded_scan": {"model": "gpt-6.1-sol", "effort": "high"},
-        "bounded_deep_deterministic": {"model": "gpt-6.1-sol", "effort": "high"},
-        "latency_priority": {"model": "gpt-6.1-sol", "effort": "low"},
-        "complex_bounded": {"model": "gpt-6.1-sol", "effort": "medium"},
-        "complex_uncertain": {"model": "gpt-6.1-sol", "effort": "high"},
-        "high_consequence": {"model": "gpt-6.1-sol", "effort": "high"},
+        "mechanical_default": {"model": "gpt-6-luna", "effort": "high"},
+        "ordinary_default": {"model": "gpt-6.2-sol", "effort": "low"},
+        "bounded_scan": {"model": "gpt-6.2-sol", "effort": "medium"},
+        "bounded_deep_deterministic": {"model": "gpt-6.2-sol", "effort": "medium"},
+        "latency_priority": {"model": "gpt-6.2-sol", "effort": "low"},
+        "complex_bounded": {"model": "gpt-6.2-sol", "effort": "medium"},
+        "complex_uncertain": {"model": "gpt-6-astra", "effort": "low"},
+        "high_consequence": {"model": "gpt-6-astra", "effort": "low"},
         "complex_failed_escalation": {"model": "gpt-6-astra", "effort": "medium"},
         "specialist_default": {"model": "gpt-6.1-terra", "effort": "medium"},
     }
@@ -53,20 +53,17 @@ ROUTING_PROFILES["economy"] = {
     lane: dict(route) for lane, route in ROUTING_PROFILES["balanced"].items()}
 for lane in ("ordinary_default", "latency_priority"):
     ROUTING_PROFILES["economy"][lane] = {"model": "gpt-6-luna", "effort": "high"}
-ROUTING_PROFILES["economy"]["bounded_scan"] = {"model": "gpt-6-luna", "effort": "xhigh"}
-ROUTING_PROFILES["economy"]["bounded_deep_deterministic"] = {"model": "gpt-6-luna", "effort": "max"}
+ROUTING_PROFILES["economy"]["bounded_scan"] = {"model": "gpt-6-luna", "effort": "high"}
+ROUTING_PROFILES["economy"]["bounded_deep_deterministic"] = {"model": "gpt-6-luna", "effort": "high"}
 ROUTING_PROFILES["quality"] = {
     lane: dict(route) for lane, route in ROUTING_PROFILES["balanced"].items()}
 ROUTING_PROFILES["quality"]["specialist_default"]["effort"] = "high"
-for lane in ("ordinary_default", "complex_bounded"):
-    ROUTING_PROFILES["quality"][lane]["effort"] = "high"
-for lane in ("complex_uncertain", "high_consequence", "bounded_deep_deterministic"):
-    ROUTING_PROFILES["quality"][lane]["effort"] = "xhigh"
+ROUTING_PROFILES["quality"]["ordinary_default"]["effort"] = "medium"
 
 # Role changes in the reviewed catalog propagate without renaming lanes.
 for table in ROUTING_PROFILES.values():
     for route in table.values():
-        role = {"gpt-6-luna": "efficient", "gpt-6.1-sol": "strong", "gpt-6-astra": "frontier", "gpt-6.1-terra": "specialist"}.get(route["model"])
+        role = {"gpt-6-luna": "efficient", "gpt-6.2-sol": "strong", "gpt-6-astra": "frontier", "gpt-6.1-terra": "specialist"}.get(route["model"])
         if role:
             route["model"] = catalog.CATALOG["roles"].get(role, route["model"])
 

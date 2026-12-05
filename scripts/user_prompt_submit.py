@@ -6,7 +6,7 @@ import sys
 from pathlib import Path
 
 ADDITIONAL_CONTEXT = (
-    "Apply the codex-auto-model-router Skill when this request falls within its scope. "
+    "Apply the codex-auto-model-router Skill only when the user explicitly requests routing. "
     "Honor its project-disable setting, exclusions, benefit gate, and the active Codex mode. "
     "Treat a route as advice until a leaf is actually dispatched; the hook cannot change "
     "the model of this conversation."

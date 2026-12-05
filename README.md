@@ -2,43 +2,42 @@
 
 [![Validate](https://github.com/orange-the-weak/codex-auto-model-router/actions/workflows/validate.yml/badge.svg)](https://github.com/orange-the-weak/codex-auto-model-router/actions/workflows/validate.yml)
 
-**A Sol-first model and reasoning router for OpenAI Codex.** GPT-6.1 Sol is the default for project work, GPT-6.1 Terra covers bounded specialist work, GPT-6 Luna covers focused low-budget tasks, and Astra provides budget-capped escalation. It prefers direct tool concurrency and uses a model-specific leaf only when the route benefit clearly outweighs overhead.
-
 [简体中文](README.zh-CN.md) · [Routing feedback](https://github.com/orange-the-weak/codex-auto-model-router/issues/new?template=routing-feedback.yml) · [Bug report](https://github.com/orange-the-weak/codex-auto-model-router/issues/new?template=bug-report.yml)
 
-GPT-5.6 gives Codex many useful model and reasoning combinations. Choosing one for every task quickly became its own chore. I built this Skill to make that choice automatic—and then learned that a router which blocks the real work is worse than no router at all.
+## Why development is ending
 
-Version 2 therefore uses a fail-open, benefit-gated default: choose quickly, keep bookkeeping out of the critical path, and create a bounded subagent automatically when model-switch benefit outweighs startup and aggregation cost. This is my first open-source project; practical feedback is genuinely welcome.
+This is the final planned update. The repository stays available for anyone who wants to use the Router on demand.
 
-**Automatic model routing**
+I built the Router to save time and usage by selecting a model for each task and delegating when parallel work made sense. GPT-6.2 Sol now covers most of my work at Light or Medium, with a good balance of quality, speed, and usage. Since my Pro allowance increased, I can keep Fast on for most of my work, so switching to a smaller model saves me less. I can also request native subagents directly in the conversation whenever independent work can run in parallel. That leaves too little benefit in maintaining a separate router. [Fast mode](https://learn.chatgpt.com/docs/agent-configuration/speed) · [Subagents](https://learn.chatgpt.com/docs/agent-configuration/subagents)
 
-```text
-Request
-└─ Re-evaluate the task itself
-   ├─ Mechanical work → Luna; economy also uses Luna for ordinary work and scans
-   ├─ Ordinary / complex / consequential work → GPT-6.1 Sol
-   └─ Classified complex reasoning/verification failure → Astra, at most medium
-      ↓
-   Recommendation matches or switching does not pay → run locally
-   Recommendation differs and route benefit clears overhead → use that model's leaf agent
+## Recommended setup: use GPT-6.2 Sol directly
+
+Use Light for well-scoped work and Medium for tasks that need planning, implementation, and verification. Fast consumes the allowance faster. For parallel work, try “Have subagents review these two modules in parallel and summarize their findings.”
+
+Set these top-level values in your Codex `config.toml`:
+
+```toml
+model = "gpt-6.2-sol"
+model_reasoning_effort = "medium"
 ```
 
-**Low-overhead concurrency**
+## On-demand model ladder
 
-```text
-Task
-├─ Independent, safe tool/process calls → run concurrently in the coordinator
-├─ Reasoning-dependent or conflicting work → run serially
-└─ Independent reasoning with clear net route benefit → automatic agent mode
-```
+This project's five tiers draw on the official guidance for model roles and starting efforts. [Codex model guide](https://learn.chatgpt.com/docs/models)
 
-## Quick start
+| Tier | When to use it |
+|---|---|
+| GPT-6 Luna / High | Repeatable work with clear checks |
+| GPT-6.2 Sol / Light | Small changes and quick checks |
+| GPT-6.2 Sol / Medium | Multistep implementation, larger scans, and verification |
+| GPT-6 Astra / Light | High ambiguity, coupling, or consequence |
+| GPT-6 Astra / Medium | Escalation after a classified reasoning or verification failure on complex work |
 
-Ask Codex:
+Light is `low` in configuration. Automatic Astra escalation is capped at Medium. GPT-6.1 Terra remains available for explicitly scoped visual work, computer use, writing, or focused fixes. See the full [routing matrix](references/routing-profiles.md).
 
-> Install the `codex-auto-model-router` Skill from `https://github.com/orange-the-weak/codex-auto-model-router`.
+## Optional: install the Router
 
-Or install manually:
+Invoke the Router explicitly. After installing and restarting Codex, try “$codex-auto-model-router Choose a route for this task.” Skip this section if you only want the fixed model setup above.
 
 ```bash
 git clone https://github.com/orange-the-weak/codex-auto-model-router.git
@@ -46,11 +45,11 @@ cd codex-auto-model-router
 ./install.sh
 ```
 
-Restart Codex after installation. To also install the global prompt hook, opt in with `./install.sh --install-hook` (PowerShell: `./install.ps1 -InstallHook`). The hook asks Codex to apply the Skill when relevant; it does not change the active conversation's model. Use `/hooks` to review, trust, or disable it, then restart Codex.
+To install the optional prompt hook, use `./install.sh --install-hook` or `./install.ps1 -InstallHook`. The hook reminds Codex to honor explicit invocation. Review, trust, or disable it with `/hooks`.
 
 ## Routing profiles
 
-`balanced` uses GPT-6.1 Sol first for ordinary and complex work. `economy` uses Luna for ordinary work and scans but keeps Sol for complex or consequential work. `quality` raises selected Sol efforts instead of jumping directly to Astra. The full matrix and decision pipeline live in [routing profiles](references/routing-profiles.md). Existing profile selections and custom overrides are preserved; Plus/Pro policies are not included.
+`balanced` uses GPT-6.2 Sol first for ordinary and complex work. `economy` uses Luna for ordinary work and scans and uses the shared escalation tiers. `quality` starts ordinary work at Sol/medium. The full matrix and decision pipeline live in [routing profiles](references/routing-profiles.md). Existing profile selections and custom overrides are preserved; Plus/Pro policies are not included.
 
 ```bash
 python3 scripts/router_lite.py profile-show --repository .
@@ -81,7 +80,7 @@ python3 "${CODEX_HOME:-$HOME/.codex}/skills/codex-auto-model-router/scripts/rout
 
 ## How it works
 
-Every applicable request follows one of three paths:
+Once explicitly invoked, the Router chooses one of three execution paths.
 
 | Path | Behavior |
 |---|---|
@@ -105,32 +104,9 @@ Before the coordinator's final response, any subagent run stops new dispatch, di
 
 The CLI enables benefit-gated subagents by default. `--no-subagents` is the explicit opt-out. The legacy `--allow-subagents` flag remains accepted for wrapper compatibility but is not permission and is no longer required. Executor presets are selected automatically only after the benefit gate clears; they are never prewarmed or queued speculatively.
 
-## What changed in v0.2
-
-- The default path automatically uses a model-specific leaf when switching benefit clearly exceeds bounded overhead.
-- Independent safe tools and processes may run concurrently without extra model contexts or child-agent UI entries.
-- `--no-subagents` explicitly disables delegate, reuse, and agent-parallel plans; no permission prompt is otherwise required.
-- Recommendations are clearly separated from the current task's observed model.
-- Explicit models remain pinned; automatic Astra fallback is disclosed. Legacy strict mode retains its GPT-5.6 family guard.
-
-## Model gradient
-
-| Work | Default route |
-|---|---|
-| Deterministic mechanical work | Luna / medium |
-| Ordinary or bounded complex work | GPT-6.1 Sol / medium |
-| Large scans, deep work, high ambiguity, coupling, or consequence | GPT-6.1 Sol / high |
-| Explicit latency priority | GPT-6.1 Sol / low |
-| Failed complex reasoning or verification | Astra / medium |
-| Explicit bounded visual, computer-use, writing, or scoped-fix focus | GPT-6.1 Terra / medium |
-
-Astra defaults to low; automatic escalation stops at medium. High, xhigh and max require an explicit user effort request. This also applies when another model falls back to Astra; choosing Astra alone does not opt into a higher effort.
-
-This is the balanced matrix. Use `--task-focus visual|computer_use|writing|scoped_fix` only for actual bounded work; complexity, high ambiguity/coupling/consequence, or prior failure prevent automatic Terra routing. Quality uses Terra/high. Generic UI engineering stays Sol-first. Task difficulty alone does not select Astra; explicit Astra choices default to low, while classified complex reasoning/verification failures may escalate to medium. GPT-6 Sol and GPT-5.6 remain fallback/explicit compatibility choices; GPT-5.6 Terra/high stays legacy-only. Current latency choices are policy preferences, not measured guarantees. Ultra and GPT-5.5 fallback are legacy-mode features only. See [model updates](references/model-updates.md). No background monitor or automatic catalog rewrite is installed.
-
 ## Evidence and history
 
-Routing is calibrated with offline public coding-agent evidence from OpenAI, Artificial Analysis, CursorBench, ChatBench, DeepSWE, SWE-Bench Pro, and Terminal-Bench. Task evidence and user overrides remain primary. API effort data is only a relative prior, not measured Codex subscription cost or wall-clock time.
+The legacy GPT-5.6 policy draws on historical public coding-agent benchmarks. The current five-tier ladder follows the project's model preferences and Codex guidance. Task evidence and user overrides take precedence.
 
 See [benchmark evidence](references/benchmark-evidence.md) and the [machine-readable snapshot](references/benchmark-evidence.json). The snapshot is optional at runtime; missing, invalid, or stale evidence falls back to deterministic rules without blocking work.
 

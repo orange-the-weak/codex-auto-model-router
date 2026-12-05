@@ -940,7 +940,7 @@ class RouterLiteTests(unittest.TestCase):
         self.assertEqual(result.returncode, 0)
         payload = json.loads(result.stdout)
         self.assertNotIn("warning", payload)
-        self.assertEqual(payload["recommended_route"]["model"], "gpt-6.1-sol")
+        self.assertEqual(payload["recommended_route"]["model"], "gpt-6.2-sol")
 
     def test_cli_unknown_argument_fails_open_with_success_exit(self):
         result = subprocess.run(

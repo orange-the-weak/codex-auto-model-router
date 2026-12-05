@@ -522,7 +522,7 @@ def recommended_route(
         # Current configured analysis follows the strong role; unconfigured
         # programmatic callers retain the historical GPT-5.6 contract.
         model = catalog.CATALOG["roles"]["strong"] if routing_config is not None else "gpt-5.6-sol"
-        return model, "high", "fixed-analysis-default"
+        return model, ("medium" if routing_config is not None else "high"), "fixed-analysis-default"
 
     lanes = CANONICAL_ROUTING_LANES
     if (

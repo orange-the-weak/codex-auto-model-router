@@ -25,9 +25,9 @@ class CatalogTests(unittest.TestCase):
             self.assertEqual(result["model"], "gpt-6-astra")
             self.assertEqual(result["agent_type"], f"codex_auto_model_executor_gpt6_astra_{effort}")
 
-    def test_sol_first_with_astra_reserved_for_reasoning_failure(self):
+    def test_astra_light_for_high_risk_and_medium_after_failure(self):
         result = LITE._decision(self.args(task_kind="complex", risk="high"), current={})
-        self.assertEqual(result["recommended_route"], {"model": "gpt-6.1-sol", "effort": "high"})
+        self.assertEqual(result["recommended_route"], {"model": "gpt-6-astra", "effort": "low"})
         result = LITE._decision(self.args(task_kind="complex", prior_failure=True,
             prior_failure_kind="reasoning"), current={})
         self.assertEqual(result["recommended_route"], {"model": "gpt-6-astra", "effort": "medium"})
@@ -78,9 +78,9 @@ class CatalogTests(unittest.TestCase):
         result = self.run_plan(["gpt-6.1-sol"])
         self.assertEqual(result["action"], "parallel")
         for task in result["tasks"]:
-            self.assertEqual(task["leaf_agent_type"], "codex_auto_model_executor_gpt61_sol_medium")
+            self.assertEqual(task["leaf_agent_type"], "codex_auto_model_executor_gpt61_sol_low")
         for lane in result["executor_lanes"]:
-            self.assertEqual(lane["route"], ["gpt-6.1-sol", "medium"])
+            self.assertEqual(lane["route"], ["gpt-6.1-sol", "low"])
 
     def test_plan_no_models_no_dispatch(self):
         result = self.run_plan([])
@@ -95,7 +95,7 @@ class CatalogTests(unittest.TestCase):
         self.assertNotIn("blocked", result.get("dispatch_now", []))
 
     def test_reuse_uses_resolved_model(self):
-        candidate = reusable_candidate("sol_leaf", model="gpt-6.1-sol", effort="medium")
+        candidate = reusable_candidate("sol_leaf", model="gpt-6.1-sol", effort="low")
         args = self.args(available_model=["gpt-6.1-sol"], no_runtime_detection=True,
                          reuse_candidates_json=json.dumps([candidate]))
         out = io.StringIO()
@@ -144,7 +144,7 @@ class CatalogTests(unittest.TestCase):
 
     def test_current_policy_is_cli_default(self):
         args = LITE.parser().parse_args(["decide", "--no-runtime-detection", "--risk", "high"])
-        self.assertEqual(LITE._decision(args)["recommended_route"]["model"], "gpt-6.1-sol")
+        self.assertEqual(LITE._decision(args)["recommended_route"], {"model": "gpt-6-astra", "effort": "low"})
 
     def test_explicit_legacy_still_supported(self):
         result = LITE._decision(self.args(model="gpt-5.6-sol", effort="high"), current={})

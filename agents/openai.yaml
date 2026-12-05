@@ -1,4 +1,6 @@
 interface:
   display_name: "Codex Auto Model Router"
   short_description: "Sol-first routing with Terra, Luna and capped Astra"
-  default_prompt: "Use $codex-auto-model-router to prefer GPT-6.1 Sol for project work, select Terra only for a bounded specialist focus, honor project-level opt-out and Astra budget limits, and execute locally or with a bounded leaf when its benefit clears overhead."
+  default_prompt: "Use $codex-auto-model-router to prefer GPT-6.2 Sol for project work, select Terra only for a bounded specialist focus, honor project-level opt-out and Astra budget limits, and execute locally or with a bounded leaf when its benefit clears overhead."
+policy:
+  allow_implicit_invocation: false
